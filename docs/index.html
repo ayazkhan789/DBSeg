@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="description" content="DBSeg: Dual-Branch Multi-Scale Pattern Encoding with Adaptive Fusion for Fire and Smoke  Segmentation">
-  <meta property="og:title" content="DBSeg: Dual-Branch Multi-Scale Pattern Encoding with Adaptive Fusion for Fire and Smoke Segmentation"/>
+  <meta name="description" content="Frequency-guided dual-branch network for robust fire and smoke instance segmentation in complex environments">
+  <meta property="og:title" content="Frequency-guided dual-branch network for robust fire and smoke instance segmentation in complex environments"/>
   <meta property="og:description" content="An end-to-end dual-branch segmentation framework using a Multi-Scale Pattern Encoder and Adaptive Fusion Module, achieving 40.2% AP at 17.2 FPS."/>
   <meta property="og:image" content="https://drive.google.com/thumbnail?id=1au9M5lQ1Pcfl6VoqWJI_oiWzxQ-GAOpI&sz=w1200"/>
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -117,10 +117,8 @@
       <div class="columns is-centered">
         <div class="column has-text-centered">
 
-          <div class="venue-badge">Engineering Applications of Artificial Intelligence &nbsp;&middot;&nbsp; Elsevier &nbsp;&middot;&nbsp; 2026</div>
-
           <h1 class="title is-2 publication-title" style="margin-top:0.6rem;">
-            DBSeg: Dual-Branch Multi-Scale Pattern Encoding with Adaptive Fusion for Fire and Smoke Segmentation
+            Frequency-guided dual-branch network for robust fire and smoke instance segmentation in complex environments
           </h1>
 
           <div class="is-size-5 publication-authors" style="margin-top:1rem;">
@@ -188,28 +186,23 @@
         <div class="content has-text-justified">
           <p>
             Fire and smoke incidents pose serious threats to human life, critical infrastructure,
-            and ecosystems, creating an urgent need for accurate and timely detection systems.
-            Existing methods face major challenges in segmentation due to the distinct visual
-            characteristics of the two hazard classes: fire exhibits sharp boundaries driven by
-            combustion dynamics, whereas smoke presents diffuse, gradually varying patterns
-            influenced by atmospheric conditions, scale, and illumination. Current approaches employ
-            uniform feature extraction for both classes, failing to exploit these physical differences
-            and consequently producing inaccurate instance masks in complex real-world scenarios.
-            To address these limitations, we propose <b>DBSeg</b>, a dual-branch multi-scale pattern
-            segmentation network comprising two complementary components: a
-            <b>Multi-Scale Pattern Encoder (MSPE)</b>, which applies class-specific convolution kernels
-            to independently capture fire's sharp boundary structure and smoke's diffuse spatial
-            gradients, and an <b>Adaptive Fusion Module (AFM)</b>, which dynamically integrates the
-            dual-pattern features through spatial attention. We further introduce a large-scale
-            dual-class dataset of <b>5,612 polygon-annotated images</b> spanning indoor, outdoor,
-            daytime, nighttime, and unmanned aerial vehicle (UAV) environments, establishing a
-            comprehensive benchmark for fire and smoke instance segmentation. Experimental results
-            demonstrate that DBSeg achieves <b>40.2% mask average precision (AP)</b>, outperforming
-            PointRend by +5.2%, Mask2Former by +5.1%, and CondInst by +6.0%, while maintaining
-            <b>17.2 frames per second (FPS)</b>. Zero-shot evaluation on three external benchmarks
-            achieves <b>34.4% mean AP</b>, exceeding all five competing methods, including Mask2Former
-            with a Swin-Tiny backbone by +2.3%, confirming robust generalization to unseen fire and
-            smoke domains.
+            and ecosystems, requiring accurate and timely detection systems. Segmentation remains
+            difficult because fire shows sharp boundaries driven by combustion dynamics, whereas
+            smoke forms diffuse, gradually varying patterns affected by atmospheric conditions,
+            scale, and illumination. Existing methods often use shared feature extraction for both
+            classes, limiting their ability to capture these differences and producing inaccurate
+            masks in complex scenes. To address this, we propose <b>DBSeg</b>, a dual-branch instance
+            segmentation network with a <b>Multi-Scale Pattern Encoder (MSPE)</b>, which uses
+            class-specific convolution kernels to capture sharp fire boundaries and diffuse smoke
+            structures, and an <b>Adaptive Fusion Module (AFM)</b>, which combines both branches
+            through pixel-wise spatial attention. Frequency-domain analysis shows significantly higher
+            high-frequency energy in fire regions than in smoke regions, supporting separate feature
+            extraction at different spatial scales. We also provide a dataset of
+            <b>5,612 polygon-annotated images</b> covering indoor, outdoor, daytime, nighttime, and
+            unmanned aerial vehicle scenes. DBSeg achieves <b>40.2% mask average precision (AP)</b>
+            at <b>17.2 frames per second</b>, 5.1 points above Mask2Former. In cross-dataset
+            generalization tests on three external datasets, it reaches <b>34.4% mean AP</b> without
+            fine-tuning, 2.3 points above Mask2Former.
           </p>
         </div>
       </div>
@@ -240,7 +233,7 @@
         <div class="highlight-card">
           <div class="highlight-icon"><i class="fas fa-tachometer-alt"></i></div>
           <h4>40.2% AP &middot; 17.2 FPS</h4>
-          <p>+5.2% AP over PointRend, +5.1% over Mask2Former, +6.0% over CondInst with real-time throughput on a single GPU.</p>
+          <p>+5.2, +5.1, and +6.0 AP points over PointRend, Mask2Former, and CondInst, respectively, with real-time throughput on a single GPU.</p>
         </div>
       </div>
       <div class="column is-one-third-desktop is-half-tablet">
@@ -254,14 +247,14 @@
         <div class="highlight-card">
           <div class="highlight-icon"><i class="fas fa-database"></i></div>
           <h4>5,612-Image Dataset</h4>
-          <p>First large-scale dual-class instance segmentation benchmark for fire and smoke with polygon-level annotations across indoor, outdoor, daytime, nighttime, and UAV scenes.</p>
+          <p>Dual-class instance segmentation dataset with 13,115 polygon-annotated fire and smoke instances across indoor, outdoor, daytime, nighttime, and UAV scenes.</p>
         </div>
       </div>
       <div class="column is-one-third-desktop is-half-tablet">
         <div class="highlight-card">
           <div class="highlight-icon"><i class="fas fa-search"></i></div>
-          <h4>Zero-Shot Generalization</h4>
-          <p>34.4% mean AP on three unseen external benchmarks — outperforming all five state-of-the-art competitors without any fine-tuning.</p>
+          <h4>Cross-Dataset Generalization</h4>
+          <p>34.4% mean AP on three external datasets without fine-tuning, 2.3 points above Mask2Former and the best among all compared methods.</p>
         </div>
       </div>
     </div>
@@ -330,10 +323,10 @@
         </thead>
         <tbody>
           <tr><td>BoWFire</td><td>226</td><td>&#10003;</td><td></td><td>Binary</td><td>Semantic</td><td>2015</td></tr>
-          <tr><td>FESB MLID</td><td>400</td><td>&#10003;</td><td>&#10003;</td><td>Binary</td><td>Semantic</td><td>2017</td></tr>
+          <tr><td>FESB MLID</td><td>400</td><td></td><td>&#10003;</td><td>Binary</td><td>Semantic</td><td>2017</td></tr>
           <tr><td>SMOKE5K</td><td>5,400</td><td></td><td>&#10003;</td><td>Binary</td><td>Semantic</td><td>2022</td></tr>
           <tr><td>FSSD</td><td>1,968</td><td>&#10003;</td><td>&#10003;</td><td>Binary</td><td>Semantic</td><td>2023</td></tr>
-          <tr><td>FLAME</td><td>2,003</td><td>&#10003;</td><td></td><td>Binary</td><td>Semantic</td><td>2023</td></tr>
+          <tr><td>FLAME</td><td>2,003</td><td>&#10003;</td><td></td><td>Binary</td><td>Semantic</td><td>2021</td></tr>
           <tr><td>IoT-Fire</td><td>1,100</td><td>&#10003;</td><td></td><td>Binary</td><td>Semantic</td><td>2023</td></tr>
           <tr class="dpaf-best-row">
             <td><b>Ours (DBSeg)</b></td><td><b>5,612</b></td><td><b>&#10003;</b></td><td><b>&#10003;</b></td>
@@ -400,8 +393,8 @@
       <div class="column is-full">
         <figure class="image result-figure">
           <img src="https://drive.google.com/thumbnail?id=17tIokV0xO-Hz1zlPEc_em3Q_T2a-dMZV&sz=w1200"
-               alt="Zero-shot generalization results">
-          <figcaption>Zero-shot generalization across five datasets (BowFire, BA-UAV, FESB, MLID, IoT-Fire) without fine-tuning.</figcaption>
+               alt="Cross-dataset generalization results">
+          <figcaption>Cross-dataset generalization on four external datasets (BoWFire, BA-UAV, FESB MLID, IoT-Fire) without fine-tuning.</figcaption>
         </figure>
       </div>
       <div class="column is-half">
@@ -494,14 +487,12 @@
     <p class="has-text-centered" style="color:#ccc; margin-bottom:1.5rem;">If you find this work useful, please cite:</p>
     <div class="bibtex-box">
       <pre><code>@article{ayaz2026dbseg,
-  title   = {DBSeg: Dual-Branch Multi-Scale Pattern Encoding
-             with Adaptive Fusion for Fire and Smoke
-              Segmentation},
+  title   = {Frequency-guided dual-branch network for robust fire
+             and smoke instance segmentation in complex environments},
   author  = {Ayaz, Muhammad and Amin, Sareer ul and Yar, Hikmat
              and Khan, Salman and Jung, Yonghoon and Seo, Sanghyun},
-  journal = {Engineering Applications of Artificial Intelligence},
-  year    = {2026},
-  publisher = {Elsevier}
+  journal = {},
+  year    = {2026}
 }</code></pre>
     </div>
   </div>
@@ -514,7 +505,7 @@
       <div class="column is-8">
         <div class="content has-text-centered" style="color:#aaa;">
           <p>
-            <b style="color:#fff;">DBSeg</b> &nbsp;&middot;&nbsp; Engineering Applications of Artificial Intelligence, Elsevier &nbsp;&middot;&nbsp; 2026<br>
+            <b style="color:#fff;">DBSeg</b> &nbsp;&middot;&nbsp; 2026<br>
             Chung-Ang University &nbsp;|&nbsp; KAIST &nbsp;|&nbsp; Oxford Brookes University
           </p>
           <p>
