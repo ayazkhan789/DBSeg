@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="description" content="Frequency-guided dual-branch network for robust fire and smoke instance segmentation in complex environments">
-  <meta property="og:title" content="Frequency-guided dual-branch network for robust fire and smoke instance segmentation in complex environments"/>
-  <meta property="og:description" content="An end-to-end dual-branch segmentation framework using a Multi-Scale Pattern Encoder and Adaptive Fusion Module, achieving 40.2% AP at 17.2 FPS."/>
+  <meta name="description" content="DBSeg: Dual-Branch Multi-Scale Pattern Encoding With Adaptive Fusion for Fire and Smoke Instance Segmentation">
+  <meta property="og:title" content="DBSeg: Dual-Branch Multi-Scale Pattern Encoding With Adaptive Fusion for Fire and Smoke Instance Segmentation"/>
+  <meta property="og:description" content="A dual-branch instance segmentation network with a Multi-Scale Pattern Encoder and an Adaptive Fusion Module, achieving 40.2% mask AP at 17.2 FPS on a new 7,917-image fire and smoke benchmark."/>
   <meta property="og:image" content="https://drive.google.com/thumbnail?id=1au9M5lQ1Pcfl6VoqWJI_oiWzxQ-GAOpI&sz=w1200"/>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="keywords" content="fire detection, smoke detection,  segmentation, deep learning, DBSeg, multi-scale pattern encoding, adaptive fusion, dual-branch,">
-  <title>DBSeg: Fire &amp; Smoke Segmentation</title>
+  <meta name="keywords" content="DBSeg, fire detection, smoke detection, instance segmentation, multi-scale pattern encoding, adaptive fusion, deformable convolution, dual-branch learning">
+  <title>DBSeg: Dual-Branch Fire &amp; Smoke Instance Segmentation</title>
 
   <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
   <link rel="stylesheet" href="static/css/bulma.min.css">
@@ -25,34 +25,162 @@
   <script src="static/js/index.js"></script>
 
   <style>
+    /* ───────────── Color theme: ember (fire) + slate (smoke) ───────────── */
+    :root {
+      --ink:        #0e1217;   /* darkest background            */
+      --ink-2:      #151b23;   /* dark section background       */
+      --ink-3:      #1d2530;   /* cards on dark                 */
+      --line:       #2a3441;   /* borders on dark               */
+      --paper:      #f7f8fa;   /* light section background      */
+      --text:       #1f2933;   /* body text on light            */
+      --text-soft:  #5b6776;
+      --on-dark:    #e9eef4;   /* text on dark                  */
+      --on-dark-2:  #a9b6c5;
+      --fire:       #ff5a1f;   /* primary accent (fire)         */
+      --ember:      #ff9a3c;   /* secondary accent              */
+      --gold:       #ffc861;
+      --smoke:      #7fa7d1;   /* smoke accent                  */
+      --grad-fire:  linear-gradient(90deg, #ff5a1f 0%, #ff9a3c 55%, #ffc861 100%);
+    }
+
     * { box-sizing: border-box; }
     html, body { overflow-x: hidden; width: 100%; }
+    body { background: var(--paper); color: var(--text); font-family: 'Noto Sans', sans-serif; }
+
+    /* Navbar */
+    .navbar.is-black { background: var(--ink) !important; border-bottom: 1px solid var(--line); }
+    .navbar-link, .navbar-item { color: var(--on-dark) !important; }
+    .navbar-link:hover, .navbar-dropdown .navbar-item:hover { color: var(--ember) !important; background: var(--ink-3) !important; }
+    .navbar-dropdown { background: var(--ink-2) !important; border-top: 2px solid var(--fire) !important; }
+    .navbar-link:not(.is-arrowless)::after { border-color: var(--ember) !important; }
+
+    /* Hero */
+    .dpaf-hero {
+      background:
+        radial-gradient(ellipse at 15% 0%, rgba(255,90,31,0.28) 0%, rgba(255,90,31,0) 55%),
+        radial-gradient(ellipse at 90% 100%, rgba(127,167,209,0.18) 0%, rgba(127,167,209,0) 55%),
+        var(--ink) !important;
+      color: var(--on-dark);
+      border-bottom: 3px solid transparent;
+      border-image: var(--grad-fire) 1;
+    }
+    .dpaf-hero .publication-title { color: #fff !important; font-family: 'Google Sans', sans-serif; line-height: 1.3; }
+    .dpaf-hero .publication-title .brand {
+      background: var(--grad-fire); -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .dpaf-hero .publication-authors, .dpaf-hero .author-block { color: var(--on-dark) !important; }
+    .dpaf-hero .publication-authors a { color: var(--gold) !important; }
+    .venue-badge {
+      display: inline-block; margin-top: .4rem; padding: .35rem 1rem; border-radius: 999px;
+      font-size: .85rem; font-weight: 600; letter-spacing: .02em;
+      color: var(--gold); border: 1px solid rgba(255,200,97,0.45); background: rgba(255,154,60,0.08);
+    }
+    .publication-links .button {
+      background: var(--ink-3) !important; color: var(--on-dark) !important;
+      border: 1px solid var(--line) !important; transition: all .2s ease;
+    }
+    .publication-links .button:hover { background: var(--fire) !important; border-color: var(--fire) !important; color: #fff !important; }
+    .tldr-box {
+      margin: 1.6rem auto 0; max-width: 860px; padding: 1.2rem 1.5rem; text-align: left;
+      background: rgba(255,255,255,0.04); color: var(--on-dark);
+      border-left: 4px solid var(--fire); border-radius: 10px; line-height: 1.65;
+    }
+    .tldr-box b { color: var(--gold); }
+
+    /* Section headings */
+    .section-heading { font-family: 'Google Sans', sans-serif; color: var(--text); }
+    .section-heading::after {
+      content: ""; display: block; width: 64px; height: 4px; margin: .6rem auto 0;
+      background: var(--grad-fire); border-radius: 2px;
+    }
+    .has-text-justified { color: var(--text); line-height: 1.75; }
+    .has-text-justified b { color: #c2410c; }
+
+    /* Dark sections */
+    .dpaf-dark-section { background: var(--ink-2) !important; color: var(--on-dark); }
+    .dpaf-dark-section .section-heading, .dpaf-dark-section h3 { color: #fff !important; }
+
+    /* Highlight cards */
+    .highlight-card {
+      height: 100%; padding: 1.4rem; border-radius: 12px;
+      background: var(--ink-3); border: 1px solid var(--line); color: var(--on-dark-2);
+      transition: transform .2s ease, border-color .2s ease;
+    }
+    .highlight-card:hover { transform: translateY(-3px); border-color: var(--fire); }
+    .highlight-card h4 { color: #fff; font-weight: 700; margin: .5rem 0; font-size: 1.05rem; }
+    .highlight-icon { font-size: 1.6rem; color: var(--ember); }
+
+    /* Dataset stats */
+    .stat-card { background: var(--ink-3); border: 1px solid var(--line); border-radius: 12px; margin: .4rem; padding: 1.1rem .75rem; }
+    .stat-number {
+      font-size: 2rem; font-weight: 800; font-family: 'Google Sans', sans-serif;
+      background: var(--grad-fire); -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .stat-label { color: var(--on-dark-2); font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; }
+
+    /* Figures */
+    .dataset-figure img, .result-figure img { border-radius: 10px; box-shadow: 0 6px 28px rgba(0,0,0,0.25); }
+    .dataset-figure figcaption { color: var(--on-dark-2); text-align: center; font-size: .9rem; margin-top: .6rem; }
+    .result-figure figcaption { color: var(--text-soft); text-align: center; font-size: .9rem; margin-top: .6rem; font-style: italic; }
+    .arch-image-wrapper { border-radius: 12px; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.18); margin: 0 auto; max-width: 900px; background: #fff; }
+    .arch-image-wrapper img { width: 100%; height: auto; display: block; }
+    .arch-caption { text-align: center; font-size: .9rem; color: var(--text-soft); margin-top: 1rem; font-style: italic; }
+
+    /* Tables */
+    .dpaf-table { font-size: .9rem; border-radius: 10px; overflow: hidden; }
+    .dpaf-table thead th { background: var(--ink) !important; color: var(--gold) !important; border-color: var(--line) !important; text-align: center !important; white-space: nowrap; }
+    .dpaf-table td { text-align: center; vertical-align: middle; }
+    .dpaf-table td:first-child, .dpaf-table th:first-child { text-align: left !important; }
+    .dpaf-table .dpaf-best-row td { background: rgba(255,90,31,0.12) !important; font-weight: 700; color: #b8360a; }
+    .dpaf-dark-section .dpaf-table { background: var(--ink-3); color: var(--on-dark); }
+    .dpaf-dark-section .dpaf-table td { border-color: var(--line) !important; color: var(--on-dark); }
+    .dpaf-dark-section .dpaf-table.is-striped tbody tr:not(.is-selected):nth-child(even) { background: #18202a; }
+    .dpaf-dark-section .dpaf-table.is-hoverable tbody tr:not(.is-selected):hover { background: #222c38 !important; }
+    .dpaf-dark-section .dpaf-table .dpaf-best-row td { color: var(--gold); background: rgba(255,90,31,0.18) !important; }
+    .table-note { font-size: .82rem; color: var(--text-soft); text-align: center; margin-top: .6rem; }
+    .dpaf-dark-section .table-note { color: var(--on-dark-2); }
+    .paradigm { color: var(--smoke); font-size: .8rem; }
+
+    /* Videos */
+    .video-label { text-align: center; font-weight: 600; color: var(--on-dark-2); margin-bottom: .4rem; }
+    .video-label.output-label { color: var(--ember); }
+
+    /* Citation */
+    .bibtex-box {
+      background: var(--ink); color: var(--on-dark); border: 1px solid var(--line);
+      border-left: 4px solid var(--fire); border-radius: 10px; padding: 1.4rem; overflow-x: auto;
+    }
+    .bibtex-box pre { background: transparent; color: var(--on-dark); padding: 0; }
+
+    /* Footer */
+    footer.footer { background: var(--ink) !important; border-top: 3px solid transparent; border-image: var(--grad-fire) 1; }
+    footer a { color: var(--ember) !important; }
 
     @media screen and (max-width: 768px) {
-      .navbar-menu { display:block!important; background:#111; padding:.5rem 0; }
+      .navbar-menu { display:block!important; background:var(--ink); padding:.5rem 0; }
       .navbar-start { flex-direction:column; }
       .navbar-item.has-dropdown { width:100%; }
       .navbar-link { width:100%; display:block; padding:.75rem 1rem; }
-      .navbar-dropdown { position:static!important; display:block!important; background:#1a1a1a!important; box-shadow:none; padding:0; }
+      .navbar-dropdown { position:static!important; display:block!important; box-shadow:none; padding:0; }
       .navbar-dropdown .navbar-item { padding:.5rem 1.5rem; font-size:.85rem; }
       .publication-title { font-size:1.4rem!important; line-height:1.4!important; }
       .is-size-5.publication-authors { font-size:.95rem!important; }
       .is-size-6.publication-authors { font-size:.8rem!important; }
       .venue-badge { font-size:.75rem!important; padding:.3rem .8rem!important; }
-      .tldr-box { font-size:.9rem!important; padding:1rem!important; margin:1rem .5rem 0!important; text-align:left; }
+      .tldr-box { font-size:.9rem!important; padding:1rem!important; margin:1rem .5rem 0!important; }
       .publication-links { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; }
       .title.is-3.section-heading { font-size:1.4rem!important; }
       .section { padding:2rem 1rem!important; }
       .highlight-grid .column { width:100%!important; padding:.4rem!important; }
       .highlight-card { padding:1rem!important; font-size:.9rem!important; }
       .dataset-stats { flex-wrap:wrap!important; }
-      .dataset-stats .column { width:50%!important; padding:.4rem!important; }
+      .dataset-stats .column { width:45%!important; padding:.4rem!important; }
       .stat-number { font-size:1.5rem!important; }
       .stat-card { padding:.75rem .5rem!important; margin:.25rem!important; }
       .table-container { overflow-x:auto!important; -webkit-overflow-scrolling:touch; }
-      .dpaf-table { font-size:.75rem!important; min-width:500px; }
+      .dpaf-table { font-size:.75rem!important; min-width:560px; }
       .dpaf-table th, .dpaf-table td { padding:.4rem .5rem!important; white-space:nowrap; }
-      .bibtex-box { font-size:.75rem!important; padding:1rem!important; overflow-x:auto; }
+      .bibtex-box { font-size:.75rem!important; padding:1rem!important; }
       .bibtex-box pre { white-space:pre-wrap!important; word-break:break-word!important; }
       footer .content p { font-size:.8rem!important; }
       .video-pair { flex-direction:column!important; }
@@ -64,22 +192,6 @@
       .publication-title { font-size:1.6rem!important; }
       .video-pair iframe { height:280px!important; }
       .dpaf-table { font-size:.85rem!important; }
-    }
-
-    .arch-image-wrapper {
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 8px 40px rgba(0,0,0,0.18);
-      margin: 0 auto;
-      max-width: 900px;
-    }
-    .arch-image-wrapper img { width: 100%; height: auto; display: block; }
-    .arch-caption {
-      text-align: center;
-      font-size: 0.9rem;
-      color: #666;
-      margin-top: 1rem;
-      font-style: italic;
     }
   </style>
 </head>
@@ -95,14 +207,14 @@
   <div class="navbar-menu">
     <div class="navbar-start" style="flex-grow:1; justify-content:center;">
       <div class="navbar-item has-dropdown is-hoverable">
-        <a class="navbar-link" style="color:#fff;">Sections</a>
-        <div class="navbar-dropdown" style="background:#1a1a1a;">
+        <a class="navbar-link">Sections</a>
+        <div class="navbar-dropdown">
           <a class="navbar-item" href="#abstract">Abstract</a>
           <a class="navbar-item" href="#architecture">Architecture</a>
           <a class="navbar-item" href="#dataset">Dataset</a>
-          <a class="navbar-item" href="#results">Qualitative Results</a>
-          <a class="navbar-item" href="#videos">Video Demo</a>
           <a class="navbar-item" href="#quantitative">Quantitative Results</a>
+          <a class="navbar-item" href="#results">Qualitative Results</a>
+          <a class="navbar-item" href="#videos">Video Demos</a>
           <a class="navbar-item" href="#citation">Citation</a>
         </div>
       </div>
@@ -118,44 +230,47 @@
         <div class="column has-text-centered">
 
           <h1 class="title is-2 publication-title" style="margin-top:0.6rem;">
-            Frequency-guided dual-branch network for robust fire and smoke instance segmentation in complex environments
+            <span class="brand">DBSeg:</span> Dual-Branch Multi-Scale Pattern Encoding With Adaptive Fusion for Fire and Smoke Instance Segmentation
           </h1>
+
+          <span class="venue-badge">IEEE Access &middot; Under Review</span>
 
           <div class="is-size-5 publication-authors" style="margin-top:1rem;">
             <span class="author-block">Muhammad Ayaz<sup>1</sup>,</span>
-            <span class="author-block">Sareer ul Amin<sup>1</sup>,</span>
+            <span class="author-block">Sareer Ul Amin<sup>1</sup>,</span>
             <span class="author-block">Hikmat Yar<sup>2</sup>,</span>
             <span class="author-block">Salman Khan<sup>3</sup>,</span>
             <span class="author-block">Yonghoon Jung<sup>1</sup>,</span>
             <span class="author-block">
-              <a href="mailto:sanghyun@cau.ac.kr" target="_blank">Sanghyun Seo<sup>1,*</sup></a>
+              <a href="mailto:sanghyun@cau.ac.kr" target="_blank">Sanghyun Seo<sup>4,*</sup></a>
             </span>
           </div>
 
-          <div class="is-size-6 publication-authors" style="margin-top:0.5rem; color:#ccc;">
-            <sup>1</sup> Chung-Ang University, Republic of Korea &nbsp;|&nbsp;
-            <sup>2</sup> KAIST, Republic of Korea &nbsp;|&nbsp;
-            <sup>3</sup> Oxford Brookes University, United Kingdom
+          <div class="is-size-6 publication-authors" style="margin-top:0.5rem;">
+            <sup>1</sup> Department of Applied Art and Technology, Chung-Ang University, Seoul, South Korea<br>
+            <sup>2</sup> KAIST InnoCORE PRISM-AI Center, KAIST, Daejeon, South Korea<br>
+            <sup>3</sup> Visual Artificial Intelligence Laboratory, Oxford Brookes University, Oxford, United Kingdom<br>
+            <sup>4</sup> College of Art and Technology, Chung-Ang University, Anseong, South Korea
             <br>
-            <small style="color:#aaa;"><sup>*</sup> Corresponding Author &nbsp;&middot;&nbsp; sanghyun@cau.ac.kr</small>
+            <small style="color:var(--on-dark-2);"><sup>*</sup> Corresponding author &nbsp;&middot;&nbsp; sanghyun@cau.ac.kr</small>
           </div>
 
           <div class="column has-text-centered" style="margin-top:1.2rem;">
             <div class="publication-links">
               <span class="link-block">
-                <a class="external-link button is-normal is-rounded is-dark">
+                <a class="external-link button is-normal is-rounded">
                   <span class="icon"><i class="fas fa-file-pdf"></i></span>
                   <span>Paper (Soon)</span>
                 </a>
               </span>
               <span class="link-block">
-                <a class="external-link button is-normal is-rounded is-dark">
+                <a class="external-link button is-normal is-rounded">
                   <span class="icon"><i class="fab fa-github"></i></span>
                   <span>Code (Soon)</span>
                 </a>
               </span>
               <span class="link-block">
-                <a class="external-link button is-normal is-rounded is-dark">
+                <a class="external-link button is-normal is-rounded">
                   <span class="icon"><i class="fas fa-database"></i></span>
                   <span>Dataset (Soon)</span>
                 </a>
@@ -164,11 +279,11 @@
           </div>
 
           <div class="tldr-box">
-            <b>DBSeg</b> is an end-to-end dual-branch instance segmentation framework that unifies a
-            <b>Multi-Scale Pattern Encoder (MSPE)</b> — applying class-specific small-scale kernels (3×3) for
-            fire's sharp boundaries and large-scale kernels (5×5, 7×7) for smoke's diffuse gradients — with an
-            <b>Adaptive Fusion Module (AFM)</b> via pixel-wise spatial attention, achieving
-            <b>40.2% AP at 17.2 FPS</b> on a new 5,612-image dual-class benchmark.
+            <b>TL;DR</b> &mdash; DBSeg is an end-to-end dual-branch instance segmentation network. Its
+            <b>Multi-Scale Pattern Encoder (MSPE)</b> uses small kernels (3&times;3) for fire's sharp boundaries and
+            large kernels (5&times;5, 7&times;7) for smoke's diffuse gradients, and its
+            <b>Adaptive Fusion Module (AFM)</b> merges both branches with pixel-wise spatial attention.
+            DBSeg reaches <b>40.2% mask AP at 17.2 FPS</b> on a new <b>7,917-image</b> dual-class benchmark.
           </div>
 
         </div>
@@ -185,24 +300,24 @@
         <h2 class="title is-3 section-heading">Abstract</h2>
         <div class="content has-text-justified">
           <p>
-            Fire and smoke incidents pose serious threats to human life, critical infrastructure,
-            and ecosystems, requiring accurate and timely detection systems. Segmentation remains
-            difficult because fire shows sharp boundaries driven by combustion dynamics, whereas
-            smoke forms diffuse, gradually varying patterns affected by atmospheric conditions,
-            scale, and illumination. Existing methods often use shared feature extraction for both
-            classes, limiting their ability to capture these differences and producing inaccurate
-            masks in complex scenes. To address this, we propose <b>DBSeg</b>, a dual-branch instance
-            segmentation network with a <b>Multi-Scale Pattern Encoder (MSPE)</b>, which uses
-            class-specific convolution kernels to capture sharp fire boundaries and diffuse smoke
-            structures, and an <b>Adaptive Fusion Module (AFM)</b>, which combines both branches
-            through pixel-wise spatial attention. Frequency-domain analysis shows significantly higher
-            high-frequency energy in fire regions than in smoke regions, supporting separate feature
-            extraction at different spatial scales. We also provide a dataset of
-            <b>5,612 polygon-annotated images</b> covering indoor, outdoor, daytime, nighttime, and
-            unmanned aerial vehicle scenes. DBSeg achieves <b>40.2% mask average precision (AP)</b>
-            at <b>17.2 frames per second</b>, 5.1 points above Mask2Former. In cross-dataset
-            generalization tests on three external datasets, it reaches <b>34.4% mean AP</b> without
-            fine-tuning, 2.3 points above Mask2Former.
+            Fire and smoke incidents pose serious threats to human life, critical infrastructure, and ecosystems,
+            creating an urgent need for accurate and timely detection systems. Existing methods face major challenges
+            in segmentation due to the distinct visual characteristics of the two hazard classes: fire exhibits sharp
+            boundaries driven by combustion dynamics, whereas smoke presents diffuse, gradually varying patterns
+            influenced by atmospheric conditions, scale, and illumination. Current approaches employ uniform feature
+            extraction for both classes, failing to exploit these physical differences and consequently producing
+            inaccurate instance masks in complex real-world scenarios. To address these limitations, we propose
+            <b>DBSeg</b>, a dual-branch multi-scale pattern segmentation network comprising two complementary components:
+            a <b>multi-scale pattern encoder</b>, which applies class-specific convolution kernels to independently capture
+            fire's sharp boundary structure and smoke's diffuse spatial gradients, and an <b>adaptive fusion module</b>,
+            which dynamically integrates the dual-pattern features through spatial attention. We further introduce a
+            large-scale dual-class dataset of <b>7,917 polygon-annotated images</b> spanning indoor, outdoor, daytime,
+            nighttime, and unmanned aerial vehicle environments, establishing a comprehensive benchmark for fire and
+            smoke instance segmentation. Experimental results demonstrate that DBSeg achieves <b>40.2% mask average
+            precision</b>, outperforming PointRend by +5.2%, Mask2Former by +5.1%, and CondInst by +6.0%, while
+            maintaining <b>17.2 frames per second</b>. Zero-shot evaluation on three external benchmarks achieves
+            <b>34.4% mean average precision</b>, exceeding all five competing methods, including Mask2Former with a
+            Swin-Tiny backbone by +2.3%, confirming robust generalization to unseen fire and smoke domains.
           </p>
         </div>
       </div>
@@ -213,48 +328,48 @@
 <!-- ══════════════════════ HIGHLIGHTS ══════════════════════ -->
 <section class="section dpaf-dark-section">
   <div class="container is-max-desktop">
-    <h2 class="title is-3 section-heading has-text-centered" style="color:#fff;">Highlights</h2>
+    <h2 class="title is-3 section-heading has-text-centered">Highlights</h2>
     <div class="columns is-centered is-multiline highlight-grid">
       <div class="column is-one-third-desktop is-half-tablet">
         <div class="highlight-card">
           <div class="highlight-icon"><i class="fas fa-fire"></i></div>
           <h4>Multi-Scale Pattern Encoder</h4>
-          <p>Class-specific small-scale kernels (3×3) for fire's sharp boundaries and large-scale kernels (5×5, 7×7) for smoke's diffuse gradients — applied across all FPN levels.</p>
+          <p>Class-specific small kernels (3&times;3) for fire's sharp boundaries and large kernels (5&times;5, 7&times;7) for smoke's diffuse gradients, applied at every FPN level (P2&ndash;P6).</p>
         </div>
       </div>
       <div class="column is-one-third-desktop is-half-tablet">
         <div class="highlight-card">
           <div class="highlight-icon"><i class="fas fa-layer-group"></i></div>
           <h4>Adaptive Fusion Module</h4>
-          <p>Pixel-wise softmax-normalized spatial attention weights dynamically integrate complementary fire and smoke features for precise instance-level discrimination.</p>
+          <p>Softmax-normalized pixel-wise spatial attention (w<sub>fire</sub> + w<sub>smoke</sub> = 1) dynamically integrates the complementary fire and smoke features.</p>
         </div>
       </div>
       <div class="column is-one-third-desktop is-half-tablet">
         <div class="highlight-card">
           <div class="highlight-icon"><i class="fas fa-tachometer-alt"></i></div>
           <h4>40.2% AP &middot; 17.2 FPS</h4>
-          <p>+5.2, +5.1, and +6.0 AP points over PointRend, Mask2Former, and CondInst, respectively, with real-time throughput on a single GPU.</p>
+          <p>+5.2, +5.1, and +6.0 AP over PointRend, Mask2Former, and CondInst, respectively, on a single NVIDIA RTX 4090 GPU.</p>
         </div>
       </div>
       <div class="column is-one-third-desktop is-half-tablet">
         <div class="highlight-card">
-          <div class="highlight-icon"><i class="fas fa-atom"></i></div>
-          <h4>Dual-Branch Design</h4>
-          <p>Parallel fire and smoke branches with class-specific kernel scales guided by the physical properties of each hazard class.</p>
+          <div class="highlight-icon"><i class="fas fa-project-diagram"></i></div>
+          <h4>DCNv2-Enhanced Backbone</h4>
+          <p>Deformable convolutions (DCRes-50) adapt the receptive field to amorphous flame and smoke boundaries: +2.3 AP over standard ResNet-50.</p>
         </div>
       </div>
       <div class="column is-one-third-desktop is-half-tablet">
         <div class="highlight-card">
           <div class="highlight-icon"><i class="fas fa-database"></i></div>
-          <h4>5,612-Image Dataset</h4>
-          <p>Dual-class instance segmentation dataset with 13,115 polygon-annotated fire and smoke instances across indoor, outdoor, daytime, nighttime, and UAV scenes.</p>
+          <h4>7,917-Image Dataset</h4>
+          <p>Dual-class instance segmentation benchmark with COCO-style polygon annotations for fire and smoke across indoor, outdoor, daytime, nighttime, and UAV scenes.</p>
         </div>
       </div>
       <div class="column is-one-third-desktop is-half-tablet">
         <div class="highlight-card">
-          <div class="highlight-icon"><i class="fas fa-search"></i></div>
-          <h4>Cross-Dataset Generalization</h4>
-          <p>34.4% mean AP on three external datasets without fine-tuning, 2.3 points above Mask2Former and the best among all compared methods.</p>
+          <div class="highlight-icon"><i class="fas fa-globe"></i></div>
+          <h4>Zero-Shot Generalization</h4>
+          <p>34.4% mean AP on three external datasets without fine-tuning, +2.3 AP over Mask2Former and the best among all compared methods.</p>
         </div>
       </div>
     </div>
@@ -270,9 +385,9 @@
            alt="DBSeg overall architecture diagram">
     </div>
     <p class="arch-caption">
-      Overall architecture of DBSeg. The framework comprises a DCNv2-enhanced ResNet-50 backbone,
-      Feature Pyramid Network (FPN), Multi-Scale Pattern Encoder (MSPE) with parallel fire and smoke
-      branches, Adaptive Fusion Module (AFM) with spatial attention, and CondInst dynamic mask head.
+      Overall architecture of DBSeg: a DCNv2-enhanced ResNet-50 backbone (DCRes-50) with a feature pyramid network (FPN),
+      the Multi-Scale Pattern Encoder (MSPE) with parallel fire and smoke branches, the Adaptive Fusion Module (AFM)
+      with spatial attention, and the CondInst dynamic mask head.
     </p>
   </div>
 </section>
@@ -280,15 +395,15 @@
 <!-- ══════════════════════ DATASET ══════════════════════ -->
 <section class="section dpaf-dark-section" id="dataset">
   <div class="container is-max-desktop">
-    <h2 class="title is-3 section-heading has-text-centered" style="color:#fff;">Dataset Overview</h2>
-    <p class="has-text-centered" style="color:#ccc; margin-bottom:2rem;">
-      5,612 images &middot; Dual-class instance annotations (fire + smoke) &middot; Polygon masks &middot;
-      Indoor / Outdoor / Industrial / Wildfire / Vehicle / UAV scenes
+    <h2 class="title is-3 section-heading has-text-centered">Dataset Overview</h2>
+    <p class="has-text-centered" style="color:var(--on-dark-2); margin-bottom:2rem;">
+      7,917 images &middot; Dual-class instance annotations (fire + smoke) &middot; COCO-style polygon masks &middot;
+      Indoor / Outdoor / Day / Night / UAV scenes
     </p>
 
     <div class="columns is-centered dataset-stats">
       <div class="column has-text-centered stat-card">
-        <div class="stat-number">5,612</div>
+        <div class="stat-number">7,917</div>
         <div class="stat-label">Total Images</div>
       </div>
       <div class="column has-text-centered stat-card">
@@ -300,8 +415,8 @@
         <div class="stat-label">Annotation Level</div>
       </div>
       <div class="column has-text-centered stat-card">
-        <div class="stat-number">Polygon</div>
-        <div class="stat-label">Mask Type</div>
+        <div class="stat-number">COCO</div>
+        <div class="stat-label">Polygon JSON</div>
       </div>
     </div>
 
@@ -310,36 +425,38 @@
         <figure class="image dataset-figure">
           <img src="https://drive.google.com/thumbnail?id=1jS5NvpZcEt3ou2G31IGPaDF8DeCzB9lT&sz=w1200"
                alt="Dataset overview across different conditions">
-          <figcaption>Dataset overview — diverse conditions across all scene categories</figcaption>
+          <figcaption>Dataset overview: indoor fires, outdoor wildfires, vehicle fires, nighttime conditions, and aerial (UAV) views.</figcaption>
         </figure>
       </div>
     </div>
 
-    <h3 class="title is-5 has-text-centered" style="margin-top:2.5rem; color:#fff;">Dataset Comparison</h3>
+    <h3 class="title is-5 has-text-centered" style="margin-top:2.5rem;">Comparison With Existing Segmentation Datasets</h3>
     <div class="table-container" style="margin-top:1rem;">
       <table class="table is-striped is-hoverable is-fullwidth dpaf-table">
         <thead>
-          <tr><th>Dataset</th><th>Images</th><th>Fire</th><th>Smoke</th><th>Mask Type</th><th>Level</th><th>Year</th></tr>
+          <tr><th>Dataset</th><th>Images</th><th>Fire</th><th>Smoke</th><th>Annotation</th><th>Level</th><th>Indoor</th><th>Outdoor</th><th>Night</th><th>UAV</th><th>Year</th></tr>
         </thead>
         <tbody>
-          <tr><td>BoWFire</td><td>226</td><td>&#10003;</td><td></td><td>Binary</td><td>Semantic</td><td>2015</td></tr>
-          <tr><td>FESB MLID</td><td>400</td><td></td><td>&#10003;</td><td>Binary</td><td>Semantic</td><td>2017</td></tr>
-          <tr><td>SMOKE5K</td><td>5,400</td><td></td><td>&#10003;</td><td>Binary</td><td>Semantic</td><td>2022</td></tr>
-          <tr><td>FSSD</td><td>1,968</td><td>&#10003;</td><td>&#10003;</td><td>Binary</td><td>Semantic</td><td>2023</td></tr>
-          <tr><td>FLAME</td><td>2,003</td><td>&#10003;</td><td></td><td>Binary</td><td>Semantic</td><td>2021</td></tr>
-          <tr><td>IoT-Fire</td><td>1,100</td><td>&#10003;</td><td></td><td>Binary</td><td>Semantic</td><td>2023</td></tr>
+          <tr><td>BoWFire</td><td>226</td><td>&#10003;</td><td>&ndash;</td><td>PNG Mask</td><td>Semantic</td><td>&ndash;</td><td>&#10003;</td><td>&ndash;</td><td>&ndash;</td><td>2015</td></tr>
+          <tr><td>Corsican Fire</td><td>500</td><td>&#10003;</td><td>&ndash;</td><td>PNG Mask</td><td>Semantic</td><td>&ndash;</td><td>&#10003;</td><td>&ndash;</td><td>&ndash;</td><td>2017</td></tr>
+          <tr><td>FESB MLID</td><td>400</td><td>&ndash;</td><td>&#10003;</td><td>PNG Mask</td><td>Semantic</td><td>&ndash;</td><td>&#10003;</td><td>&ndash;</td><td>&#10003;</td><td>2017</td></tr>
+          <tr><td>SMOKE5K</td><td>5,400</td><td>&ndash;</td><td>&#10003;</td><td>PNG Mask</td><td>Semantic</td><td>&ndash;</td><td>&#10003;</td><td>&ndash;</td><td>&ndash;</td><td>2022</td></tr>
+          <tr><td>IoT-Fire</td><td>1,100</td><td>&#10003;</td><td>&ndash;</td><td>PNG Mask</td><td>Semantic</td><td>&ndash;</td><td>&#10003;</td><td>&ndash;</td><td>&ndash;</td><td>2023</td></tr>
+          <tr><td>FSSD</td><td>1,968</td><td>&#10003;</td><td>&#10003;</td><td>PNG Mask</td><td>Semantic</td><td>&#10003;</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>2023</td></tr>
+          <tr><td>FLAME</td><td>2,003</td><td>&#10003;</td><td>&ndash;</td><td>PNG Mask</td><td>Semantic</td><td>&ndash;</td><td>&#10003;</td><td>&ndash;</td><td>&#10003;</td><td>2023</td></tr>
+          <tr><td>BA-UAV</td><td>249</td><td>&#10003;</td><td>&ndash;</td><td>PNG Mask</td><td>Semantic</td><td>&ndash;</td><td>&#10003;</td><td>&ndash;</td><td>&#10003;</td><td>2023</td></tr>
           <tr class="dpaf-best-row">
-            <td><b>Ours (DBSeg)</b></td><td><b>5,612</b></td><td><b>&#10003;</b></td><td><b>&#10003;</b></td>
-            <td><b>Polygon</b></td><td><b>Instance</b></td><td><b>2026</b></td>
+            <td>Ours (DBSeg)</td><td>7,917</td><td>&#10003;</td><td>&#10003;</td><td>COCO JSON</td><td>Instance</td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td><td>2026</td>
           </tr>
         </tbody>
       </table>
     </div>
+    <p class="table-note">PNG Mask: rasterized binary masks. COCO JSON: polygon instance annotations. Semantic: class-level masks without instance separation.</p>
 
-    <h3 class="title is-5 has-text-centered" style="margin-top:2.5rem; color:#fff;">
-      DBSeg Visual Results — Diverse Conditions &amp; Scenarios
+    <h3 class="title is-5 has-text-centered" style="margin-top:2.5rem;">
+      DBSeg Visual Results &mdash; Diverse Conditions &amp; Scenarios
     </h3>
-    <p class="has-text-centered" style="color:#ccc; margin-bottom:1.5rem; font-size:.95rem;">
+    <p class="has-text-centered" style="color:var(--on-dark-2); margin-bottom:1.5rem; font-size:.95rem;">
       Model predictions across industrial, indoor, wildfire, vehicle, and complex scenes
     </p>
 
@@ -371,37 +488,88 @@
       <div class="column is-full">
         <figure class="image dataset-figure">
           <img src="https://drive.google.com/thumbnail?id=12On3WOSKSP_Q9Zw_R21715tRB_wwMfPp&sz=w1200" alt="Complex scenes">
-          <figcaption>⚠️ Complex &amp; visually ambiguous scenes — overlapping fire/smoke, background clutter, extreme lighting</figcaption>
+          <figcaption>⚠️ Complex &amp; visually ambiguous scenes &mdash; overlapping fire/smoke, background clutter, extreme lighting</figcaption>
         </figure>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ══════════════════════ RESULTS ══════════════════════ -->
-<section class="section" id="results">
+<!-- ══════════════════════ QUANTITATIVE RESULTS ══════════════════════ -->
+<section class="section" id="quantitative">
   <div class="container is-max-desktop">
-    <h2 class="title is-3 section-heading has-text-centered">Comparison with Competing Methods</h2>
+    <h2 class="title is-3 section-heading has-text-centered">Quantitative Results</h2>
+
+    <h3 class="title is-5 has-text-centered" style="margin-top:1.5rem;">Comparison With State-of-the-Art Methods (mask AP, %)</h3>
+    <div class="table-container">
+      <table class="table is-striped is-hoverable is-fullwidth dpaf-table">
+        <thead>
+          <tr><th>Method</th><th>Backbone</th><th>FPS</th><th>AP</th><th>AP<sub>50</sub></th><th>AP<sub>75</sub></th><th>AP<sub>S</sub></th><th>AP<sub>M</sub></th><th>AP<sub>L</sub></th><th>Mean</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>HTC <span class="paradigm">two-stage</span></td><td>ResNet-50</td><td>8.5</td><td>34.8</td><td>60.9</td><td>38.6</td><td>19.8</td><td><b>36.7</b></td><td>55.8</td><td>41.1</td></tr>
+          <tr><td>Mask R-CNN <span class="paradigm">two-stage</span></td><td>ResNet-50</td><td>13.2</td><td>34.5</td><td>62.8</td><td>37.9</td><td>18.9</td><td>31.2</td><td>48.7</td><td>39.0</td></tr>
+          <tr><td>PointRend <span class="paradigm">two-stage</span></td><td>ResNet-50</td><td>10.8</td><td>35.0</td><td>61.4</td><td>39.1</td><td>20.6</td><td>35.9</td><td>55.2</td><td>41.2</td></tr>
+          <tr><td>Cascade Mask R-CNN <span class="paradigm">two-stage</span></td><td>ResNet-50</td><td>9.3</td><td>34.6</td><td>60.2</td><td>38.8</td><td>20.1</td><td>36.1</td><td>54.7</td><td>40.8</td></tr>
+          <tr><td>Mask Scoring R-CNN <span class="paradigm">two-stage</span></td><td>ResNet-50</td><td>11.5</td><td>34.1</td><td>59.8</td><td>38.0</td><td>19.5</td><td>35.6</td><td>53.9</td><td>40.2</td></tr>
+          <tr><td>QueryInst <span class="paradigm">one-stage</span></td><td>ResNet-50</td><td>15.6</td><td>33.7</td><td>58.9</td><td>37.2</td><td>18.2</td><td>33.5</td><td>52.6</td><td>39.0</td></tr>
+          <tr><td>CondInst <span class="paradigm">one-stage</span></td><td>ResNet-50</td><td>17.4</td><td>34.2</td><td>60.5</td><td>36.8</td><td>19.6</td><td>34.8</td><td>53.4</td><td>39.9</td></tr>
+          <tr><td>YOLACT <span class="paradigm">one-stage</span></td><td>ResNet-50</td><td>33.5</td><td>32.8</td><td>59.6</td><td>30.9</td><td>17.4</td><td>25.4</td><td>41.6</td><td>34.6</td></tr>
+          <tr><td>SparseInst <span class="paradigm">one-stage</span></td><td>ResNet-50</td><td>27.2</td><td>31.6</td><td>54.2</td><td>30.1</td><td>16.8</td><td>22.8</td><td>48.1</td><td>33.9</td></tr>
+          <tr><td>SOLO <span class="paradigm">one-stage</span></td><td>ResNet-50</td><td>13.8</td><td>29.4</td><td>52.8</td><td>27.6</td><td>15.2</td><td>18.7</td><td>38.9</td><td>30.4</td></tr>
+          <tr><td>SOLOv2 <span class="paradigm">one-stage</span></td><td>ResNet-50</td><td>16.5</td><td>26.8</td><td>48.9</td><td>24.3</td><td>14.1</td><td>15.6</td><td>34.4</td><td>27.4</td></tr>
+          <tr><td>RTMDet-Ins <span class="paradigm">one-stage</span></td><td>ResNet-50</td><td>42.3</td><td>28.2</td><td>49.5</td><td>26.1</td><td>15.9</td><td>21.9</td><td>36.7</td><td>29.7</td></tr>
+          <tr><td>Mask2Former <span class="paradigm">transformer</span></td><td>Swin-Tiny</td><td>11.2</td><td>35.1</td><td>63.2</td><td>38.9</td><td>22.6</td><td>29.4</td><td>52.8</td><td>40.3</td></tr>
+          <tr class="dpaf-best-row"><td>DBSeg (Ours)</td><td>DCRes-50</td><td>17.2</td><td>40.2</td><td>66.6</td><td>40.0</td><td>30.4</td><td>36.2</td><td>57.1</td><td>45.1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">Mean: average of the six AP metrics. All methods are trained and evaluated on the DBSeg dataset.</p>
+
+    <h3 class="title is-5 has-text-centered" style="margin-top:2.5rem;">Zero-Shot Cross-Dataset Generalization (mask AP, %)</h3>
+    <div class="table-container">
+      <table class="table is-striped is-hoverable is-fullwidth dpaf-table">
+        <thead>
+          <tr><th>Method</th><th>Backbone</th><th>DS1 AP</th><th>DS1 AP<sub>50</sub></th><th>DS2 AP</th><th>DS2 AP<sub>50</sub></th><th>DS3 AP</th><th>DS3 AP<sub>50</sub></th><th>Mean AP</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>PointRend</td><td>ResNet-50</td><td>29.6</td><td>55.8</td><td>32.5</td><td>60.7</td><td>27.9</td><td>54.2</td><td>30.0</td></tr>
+          <tr><td>HTC</td><td>ResNet-50</td><td>30.2</td><td>55.1</td><td>32.1</td><td>59.9</td><td>27.6</td><td>53.6</td><td>30.0</td></tr>
+          <tr><td>Cascade Mask R-CNN</td><td>ResNet-50</td><td>29.9</td><td>54.5</td><td>31.6</td><td>59.2</td><td>28.2</td><td>52.9</td><td>29.9</td></tr>
+          <tr><td>Mask Scoring R-CNN</td><td>ResNet-50</td><td>28.4</td><td>53.8</td><td>30.9</td><td>58.3</td><td>26.8</td><td>52.1</td><td>28.7</td></tr>
+          <tr><td>Mask2Former</td><td>Swin-Tiny</td><td>31.5</td><td>57.0</td><td>34.4</td><td>62.5</td><td>30.5</td><td>55.4</td><td>32.1</td></tr>
+          <tr class="dpaf-best-row"><td>DBSeg (Ours)</td><td>DCRes-50</td><td>33.8</td><td>61.9</td><td>36.9</td><td>65.8</td><td>32.6</td><td>60.2</td><td>34.4</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">All models are trained on the DBSeg dataset and evaluated without fine-tuning. DS1: Fire-Seg-Part1 (fire); DS2: Roboflow Fire and Smoke Segmentation (fire + smoke); DS3: AUIC Fire and Smoke (fire).</p>
+  </div>
+</section>
+
+<!-- ══════════════════════ QUALITATIVE RESULTS ══════════════════════ -->
+<section class="section" id="results" style="padding-top:0;">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 section-heading has-text-centered">Qualitative Results</h2>
     <div class="columns is-multiline is-centered">
       <div class="column is-full">
         <figure class="image result-figure">
           <img src="https://drive.google.com/thumbnail?id=1rADp0o2491gUUHbwU-9LWEvcBK_ZhNNC&sz=w1200"
-               alt="DBSeg predictions vs ground truth">
-          <figcaption>DBSeg achieves superior boundary precision and complete instance coverage across scales for both fire and smoke.</figcaption>
+               alt="DBSeg compared with state-of-the-art methods">
+          <figcaption>Comparison with Mask2Former, Cascade Mask R-CNN, HTC, CondInst, QueryInst, RTMDet-Ins, and YOLACT. DBSeg yields more accurate and complete fire and smoke masks.</figcaption>
         </figure>
       </div>
       <div class="column is-full">
         <figure class="image result-figure">
           <img src="https://drive.google.com/thumbnail?id=17tIokV0xO-Hz1zlPEc_em3Q_T2a-dMZV&sz=w1200"
                alt="Cross-dataset generalization results">
-          <figcaption>Cross-dataset generalization on four external datasets (BoWFire, BA-UAV, FESB MLID, IoT-Fire) without fine-tuning.</figcaption>
+          <figcaption>Zero-shot generalization on five external datasets (BoWFire, BA-UAV, FESB MLID, FLAME, and IoT-Fire) without fine-tuning.</figcaption>
         </figure>
       </div>
       <div class="column is-half">
         <figure class="image result-figure">
           <img src="https://drive.google.com/thumbnail?id=1R-QkcBdAWIo1o061uMhPST6SHVBiaJcI&sz=w1200"
-               alt="Fire instance predictions">
-          <figcaption>DBSeg predictions vs. ground truth — fire instances across varying scale and illumination.</figcaption>
+               alt="DBSeg predictions versus ground truth">
+          <figcaption>DBSeg predictions vs. ground truth across varying scale and illumination.</figcaption>
         </figure>
       </div>
     </div>
@@ -411,8 +579,8 @@
 <!-- ══════════════════════ VIDEO DEMO ══════════════════════ -->
 <section class="section dpaf-dark-section" id="videos">
   <div class="container is-max-desktop">
-    <h2 class="title is-3 section-heading has-text-centered" style="color:#fff;">Video Demos</h2>
-    <p class="has-text-centered" style="color:#ccc; margin-bottom:2rem;">
+    <h2 class="title is-3 section-heading has-text-centered">Video Demos</h2>
+    <p class="has-text-centered" style="color:var(--on-dark-2); margin-bottom:2rem;">
       Input video (left) &nbsp;vs.&nbsp; DBSeg segmentation output (right)
     </p>
     <div id="video-carousel" class="carousel results-carousel">
@@ -452,7 +620,7 @@
             <iframe src="https://drive.google.com/file/d/1HAS2JarJBTMqANe8n7Kf5ev7jJYY5h-N/preview" width="100%" height="360" allow="autoplay" style="border:none;"></iframe>
           </div>
           <div class="column"><p class="video-label output-label">DBSeg Output</p>
-            <iframe src="https://drive.google.com/file/d/1p-Voctv8D9DXPym2RUCBN7TlpqYsaZb6/preview"  width="100%" height="360" allow="autoplay" style="border:none;"></iframe>
+            <iframe src="https://drive.google.com/file/d/1p-Voctv8D9DXPym2RUCBN7TlpqYsaZb6/preview" width="100%" height="360" allow="autoplay" style="border:none;"></iframe>
           </div>
         </div>
       </div>
@@ -481,17 +649,18 @@
 </section>
 
 <!-- ══════════════════════ CITATION ══════════════════════ -->
-<section class="section dpaf-dark-section" id="citation">
+<section class="section" id="citation">
   <div class="container is-max-desktop">
-    <h2 class="title is-3 section-heading has-text-centered" style="color:#fff;">Citation</h2>
-    <p class="has-text-centered" style="color:#ccc; margin-bottom:1.5rem;">If you find this work useful, please cite:</p>
+    <h2 class="title is-3 section-heading has-text-centered">Citation</h2>
+    <p class="has-text-centered" style="color:var(--text-soft); margin-bottom:1.5rem;">If you find this work useful, please cite:</p>
     <div class="bibtex-box">
       <pre><code>@article{ayaz2026dbseg,
-  title   = {Frequency-guided dual-branch network for robust fire
-             and smoke instance segmentation in complex environments},
-  author  = {Ayaz, Muhammad and Amin, Sareer ul and Yar, Hikmat
+  title   = {Dual-Branch Multi-Scale Pattern Encoding With Adaptive
+             Fusion for Fire and Smoke Instance Segmentation},
+  author  = {Ayaz, Muhammad and Amin, Sareer Ul and Yar, Hikmat
              and Khan, Salman and Jung, Yonghoon and Seo, Sanghyun},
-  journal = {},
+  journal = {IEEE Access},
+  note    = {Under review},
   year    = {2026}
 }</code></pre>
     </div>
@@ -499,20 +668,20 @@
 </section>
 
 <!-- ══════════════════════ FOOTER ══════════════════════ -->
-<footer class="footer" style="background:#111;">
+<footer class="footer">
   <div class="container">
     <div class="columns is-centered">
       <div class="column is-8">
-        <div class="content has-text-centered" style="color:#aaa;">
+        <div class="content has-text-centered" style="color:var(--on-dark-2);">
           <p>
             <b style="color:#fff;">DBSeg</b> &nbsp;&middot;&nbsp; 2026<br>
             Chung-Ang University &nbsp;|&nbsp; KAIST &nbsp;|&nbsp; Oxford Brookes University
           </p>
           <p>
             Page built using the
-            <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank" style="color:#e67e22;">
+            <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank">
               Academic Project Page Template</a>.
-            Licensed under <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/" style="color:#e67e22;">CC BY-SA 4.0</a>.
+            Licensed under <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
           </p>
         </div>
       </div>
